@@ -4,191 +4,68 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>D3.js Map Example</title>
+    <link rel="stylesheet" href="style.css" />
     <script src="https://d3js.org/d3.v7.min.js"></script>
-    <style>
-      .tooltip {
-        position: absolute;
-        background-color: rgba(0, 0, 0, 0.8);
-        color: white;
-        padding: 5px;
-        border-radius: 5px;
-        pointer-events: none;
-      }
-      .slider-container {
-        margin-top: 20px;
-      }
-      .legend {
-        position: absolute;
-        bottom: 20px;
-        right: 20px;
-        background: rgba(255, 255, 255, 0.8);
-        padding: 10px;
-        border-radius: 5px;
-      }
-      .legend-item {
-        margin-bottom: 5px;
-      }
-      .color-gradient {
-        width: 200px;
-        height: 20px;
-        background: linear-gradient(to right, lightblue, darkblue);
-        border-radius: 5px;
-      }
-    </style>
   </head>
   <body>
-    <div id="map" style="position: relative"></div>
-    <div class="tooltip" style="opacity: 0"></div>
-    <div class="slider-container">
-      <input
-        type="range"
-        min="2010"
-        max="2017"
-        value="2010"
-        class="slider"
-        id="slider"
-      />
-      <p id="slider-value">Value: <span></span></p>
-      <p id="revenue-display"></p>
+    <div class="header">
+      <h1 style="text-align: center">Europe sales records</h1>
     </div>
-    <div class="legend">
-      <div class="legend-item">Color Legend:</div>
-      <div class="color-gradient"></div>
-      <div class="legend-item"><span id="legend-min"></span></div>
-      <div class="legend-item"><span id="legend-max"></span></div>
+    <div class="all-content">
+      <div id="map-container">
+        <div id="map" style="position: relative"></div>
+        <div class="legend-slider">
+          <div class="tooltip" style="opacity: 0"></div>
+          <div class="slider-container">
+            <input
+              type="range"
+              min="2010"
+              max="2017"
+              value="2010"
+              class="slider"
+              id="slider"
+            />
+            <p id="slider-value">Value: <span></span></p>
+
+            <input
+              type="range"
+              min="0"
+              max="2"
+              value="0"
+              class="slider2"
+              id="slider2"
+            />
+            <datalist id="rangeValues">
+              <option value="0">Total Revenue</option>
+              <option value="1">Total Cost</option>
+              <option value="2">Total Profit</option>
+            </datalist>
+            <p id="slider2-value">Value: <span></span></p>
+
+            <p id="revenue-display"></p>
+          </div>
+
+          <div class="legend">
+            <div class="legend-item">Color Legend:</div>
+            <div class="color-gradient"></div>
+            <div class="legend-item"><span id="legend-min"></span></div>
+            <div class="legend-item"><span id="legend-max"></span></div>
+          </div>
+        </div>
+      </div>
     </div>
 
-    <script>
-      const width = 800;
-      const height = 600;
+    <div id="modal" class="modal">
+      <div class="modal-content">
+        <span class="close">&times;</span>
+        <button id="backButton">Back to Map</button>
+        <div id="charts">
+          <div id="line-chart" class="chart"></div>
+          <div id="bar-chart" class="chart"></div>
+        </div>
+      </div>
+    </div>
 
-      const svg = d3
-        .select("#map")
-        .append("svg")
-        .attr("width", width)
-        .attr("height", height);
-
-      const tooltip = d3.select(".tooltip");
-      let salesData;
-
-      function groupByYearForCountry(countryData, selectedYear) {
-        let totalRevenue = 0;
-        if (countryData) {
-          countryData.forEach((item) => {
-            const orderYear = new Date(item["Order Date"]).getFullYear();
-            if (orderYear === selectedYear) {
-              totalRevenue += item["Total Revenue"];
-            }
-          });
-        }
-        return totalRevenue;
-      }
-
-      // Load data and draw map
-      d3.json("grouped_data.json").then(function (data) {
-        salesData = data;
-
-        d3.json("europe_geo_filtered.json").then(function (data) {
-          const projection = d3.geoMercator().fitSize([width, height], data);
-          const path = d3.geoPath().projection(projection);
-
-          // Draw map
-          svg
-            .selectAll("path")
-            .data(data.features)
-            .enter()
-            .append("path")
-            .attr("d", path)
-            .attr("fill", function (d) {
-              return "lightblue"; // Default color
-            })
-            .attr("stroke", "white")
-            .attr("stroke-width", 0.5)
-            .on("mouseover", function (event, d) {
-              const countryName = d.properties.NAME;
-              tooltip
-                .style("opacity", 1)
-                .html(countryName)
-                .style("left", `${event.clientX + 10}px`)
-                .style("top", `${event.clientY - 20}px`);
-            })
-            .on("mousemove", function (event) {
-              tooltip
-                .style("left", `${event.clientX + 10}px`)
-                .style("top", `${event.clientY - 20}px`);
-            })
-            .on("mouseout", function () {
-              tooltip.style("opacity", 0);
-            })
-            .on("click", function (event, d) {
-              const countryName = d.properties.NAME;
-              const selectedYear = parseInt(
-                document.getElementById("slider").value
-              );
-              const countrySalesData = salesData[countryName];
-              const totalRevenue = groupByYearForCountry(
-                countrySalesData,
-                selectedYear
-              );
-              document.getElementById(
-                "revenue-display"
-              ).textContent = `Total Revenue (${selectedYear}) for ${countryName}: $${totalRevenue}`;
-            });
-        });
-      });
-
-      const slider = d3.select("#slider");
-      const sliderValue = d3.select("#slider-value").select("span");
-
-      slider.on("input", function () {
-        const value = +this.value;
-        sliderValue.text(value);
-        updateColorScale(value);
-      });
-
-      const initialValue = 2010;
-      slider.property("value", initialValue);
-      sliderValue.text(initialValue);
-
-      function updateColorScale(year) {
-        const allRevenues = [];
-        svg.selectAll("path").each(function (d) {
-          const countryName = d.properties.NAME;
-          const countrySalesData = salesData[countryName];
-          const totalRevenue = groupByYearForCountry(countrySalesData, year);
-          allRevenues.push(totalRevenue);
-        });
-
-        const highestRevenue = Math.max(...allRevenues);
-        const lowestRevenue = Math.min(...allRevenues);
-
-        const colorScale = d3
-          .scaleLinear()
-          .range(["lightblue", "darkblue"])
-          .domain([lowestRevenue, highestRevenue]);
-
-        // Update legend text
-        d3.select("#legend-min").text(lowestRevenue.toLocaleString());
-        d3.select("#legend-max").text(highestRevenue.toLocaleString());
-
-        // Update legend gradient
-        const legendGradient = d3.select(".color-gradient");
-        legendGradient.style(
-          "background",
-          `linear-gradient(to right, ${colorScale(lowestRevenue)}, ${colorScale(
-            highestRevenue
-          )})`
-        );
-
-        svg.selectAll("path").attr("fill", function (d) {
-          const countryName = d.properties.NAME;
-          const countrySalesData = salesData[countryName];
-          const totalRevenue = groupByYearForCountry(countrySalesData, year);
-          return colorScale(totalRevenue); // Update color
-        });
-      }
-
-      updateColorScale(initialValue); // Initialize color scale
-    </script>
+    <script src="scripts.js"></script>
   </body>
 </html>

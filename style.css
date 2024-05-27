@@ -1,0 +1,103 @@
+.all-content{
+    display: flex;
+    flex-direction: row;
+}
+#map-container {
+    display: flex;
+    width: 50vw;
+    flex-direction: column;
+  }
+  
+  #map {
+    flex: 1;
+  }
+  
+  #chart {
+    flex: 1;
+    padding: 20px;
+  }
+  
+  .tooltip {
+    position: absolute;
+    background-color: rgba(0, 0, 0, 0.8);
+    color: white;
+    padding: 5px;
+    border-radius: 5px;
+    pointer-events: none;
+  }
+  
+  .slider-container {
+    margin-top: 20px;
+  }
+  
+  .legend {
+    bottom: 20px;
+    right: 20px;
+    background: rgba(255, 255, 255, 0.8);
+    padding: 10px;
+    border-radius: 5px;
+  }
+  
+  .legend-item {
+    margin-bottom: 5px;
+  }
+  
+  .color-gradient {
+    width: 200px;
+    height: 20px;
+    background: linear-gradient(to right, lightblue, darkblue);
+    border-radius: 5px;
+  }
+
+  .legend-slider{
+    display: flex;
+    flex-direction: row;
+  justify-content: space-between;
+  }
+
+  .modal {
+    display: none;
+    position: fixed;
+    z-index: 1;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    background-color: rgba(0, 0, 0, 0.4);
+    padding-top: 60px;
+  }
+  
+  .modal-content {
+    background-color: #fefefe;
+    margin: 5% auto;
+    padding: 20px;
+    border: 1px solid #888;
+    width: 80%;
+  }
+  
+  .close {
+    color: #aaa;
+    float: right;
+    font-size: 28px;
+    font-weight: bold;
+  }
+  
+  .close:hover,
+  .close:focus {
+    color: black;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  
+  .chart {
+    width: 100%;
+    height: 300px;
+    margin-top: 20px;
+  }
+  
+  #backButton {
+    display: block;
+    margin-bottom: 20px;
+  }
+  
