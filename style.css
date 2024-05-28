@@ -2,7 +2,7 @@
     display: flex;
     flex-direction: row;
 }
-#map-container {
+#map-container, #europe-charts {
     display: flex;
     width: 50vw;
     flex-direction: column;
@@ -12,10 +12,12 @@
     flex: 1;
   }
   
-  #chart {
+  .chart {
     flex: 1;
-    padding: 20px;
+    height: 100vh;
   }
+
+
   
   .tooltip {
     position: absolute;
@@ -28,6 +30,11 @@
   
   .slider-container {
     margin-top: 20px;
+  }
+
+  .line-legend{
+
+    font-size: 10px;
   }
   
   .legend {
@@ -69,11 +76,13 @@
   }
   
   .modal-content {
+  
     background-color: #fefefe;
     margin: 5% auto;
     padding: 20px;
     border: 1px solid #888;
     width: 80%;
+    height: 100vh;
   }
   
   .close {
@@ -90,10 +99,16 @@
     cursor: pointer;
   }
   
-  .chart {
-    width: 100%;
-    height: 300px;
-    margin-top: 20px;
+  #charts{
+    display: flex;
+    height: 100vh;
+  }
+ 
+  
+  /* Adjustments for Chart Containers */
+  .line-chart {
+    width: calc(50% - 10px); /* 50% width with some spacing between */
+    margin-right: 10px; /* Spacing between charts */
   }
   
   #backButton {
