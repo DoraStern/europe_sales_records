@@ -6,6 +6,38 @@ const modalTitle=d3.select(".modal-content").select("h2");
 const closeModalBtn = d3.select(".close");
 const backButton = d3.select("#backButton");
 
+
+const slider = d3.select("#slider");
+const sliderValue = d3.select("#slider-value").select("span");
+const slider2 = d3.select("#slider2");
+const slider2Value = document.querySelector('#slider2-value span');
+
+const compareButton= d3.select(".compare-button")
+
+let isComparisonMode = false;
+let countComparison=0;
+let compareCountries =[]
+
+
+function toggleComparisonMode() {
+  isComparisonMode = !isComparisonMode;
+}
+
+function handleCompareButtonClick() {
+  console.log("comparison mode:", isComparisonMode); 
+  toggleComparisonMode();
+  console.log("comparison mode:", isComparisonMode);  // Toggle the comparison mode
+  if (isComparisonMode) {
+    // If comparison mode is activated, update UI accordingly
+    compareButton.textContent = "Cancel Compare";
+  } else {
+    // If comparison mode is deactivated, update UI accordingly
+    compareButton.textContent = "Compare";
+  }
+}
+
+
+
 closeModalBtn.on("click", () => {
   modal.style("display", "none");
 });
@@ -25,6 +57,50 @@ function showModal(countryName, countryData, selectedYear) {
   drawBarChart(countryName, countryData, selectedYear);
   drawLineChart(countryName, countryData, selectedYear);
   
+}
+
+function showCompareModal(countryName, countryData, selectedYear, country2Name, country2Data){
+  modal.style("display", "block");
+  
+  const chartsContainer = document.getElementById('charts');
+  chartsContainer.innerHTML = '';
+
+  const row1 = document.createElement('div');
+      row1.classList.add('row');
+
+      const barChart1 = document.createElement('div');
+      barChart1.id = 'bar-chart';
+      barChart1.classList.add('chart');
+      row1.appendChild(barChart1);
+
+      const barChart2 = document.createElement('div');
+      barChart2.id = 'bar2-chart';
+      barChart2.classList.add('chart');
+      row1.appendChild(barChart2);
+
+      const row2 = document.createElement('div');
+      row2.classList.add('row');
+
+      const lineChart1 = document.createElement('div');
+      lineChart1.id = 'line-chart1';
+      lineChart1.classList.add('chart');
+      row2.appendChild(lineChart1);
+
+      const lineChart2 = document.createElement('div');
+      lineChart2.id = 'line-chart2';
+      lineChart2.classList.add('chart');
+      row2.appendChild(lineChart2);
+
+      chartsContainer.appendChild(row1);
+      chartsContainer.appendChild(row2);
+
+      drawBarChart(countryName, countryData, selectedYear, "#bar-chart1");
+      drawLineChart(countryName, countryData, selectedYear, "#line-chart1");
+    
+      // Call drawBarChart and drawLineChart for the second country
+      drawBarChart(country2Name, country2Data, selectedYear, "#bar-chart2");
+      drawLineChart(country2Name, country2Data, selectedYear, "#line-chart2");
+
 }
 
 
@@ -175,6 +251,14 @@ function drawBarChart(countryName, countryData, selectedYear) {
     .attr("dy", "0em")
     .attr("text-anchor", "end")
     .text("Units Sold");
+
+    svg.append("text")
+      .attr("x", (chartWidth - margin.left - margin.right) / 2)
+      .attr("y", -margin.top / 2)
+      .attr("text-anchor", "middle")
+      .style("font-size", "16px")
+      .style("font-weight", "bold")
+      .text("Sales data for different types of products");
 
   // Add legend
   const legend = svg.append("g")
@@ -353,6 +437,14 @@ function drawLineChartForEurope(allCountryData, selectedYear) {
       .attr("text-anchor", "end")
       .text("Values");
 
+      svg.append("text")
+      .attr("x", (chartWidth - margin.left - margin.right) / 2)
+      .attr("y", -margin.top / 2)
+      .attr("text-anchor", "middle")
+      .style("font-size", "16px")
+      .style("font-weight", "bold")
+      .text("Revenue, Cost, and Profit over Years in Europe");
+
   // Add legend
   const legend = svg.append("g")
       .attr("class", "legend")
@@ -462,6 +554,14 @@ function drawLineChart(countryName, countryData, selectedYear) {
     .attr("stroke-width", 2)
     .attr("d", line);
 
+    svg.append("text")
+    .attr("x", (chartWidth - margin.left - margin.right) / 2)
+    .attr("y", -margin.top / 2)
+    .attr("text-anchor", "middle")
+    .style("font-size", "16px")
+    .style("font-weight", "bold")
+    .text("Revenue, Cost, and Profit over Years in " + countryName);
+
   // Add legend
   const legend = svg
     .append("g")
@@ -508,6 +608,28 @@ function drawLineChart(countryName, countryData, selectedYear) {
     .attr("text-anchor", "end")
     .text("Values");
 }
+
+function animateSlider(){
+  const duration = 2000; 
+  const startValue=2010;
+  const endValue=2017;
+
+  slider.transition()
+    .duration(duration)
+    .tween("value", function() {
+      const interpolate = d3.interpolateNumber(startValue, endValue);
+      return function(t) {
+          const value = interpolate(t);
+          slider.property("value", value); 
+          sliderValue.text(Math.round(value));
+          updateColorScale(Math.round(value));
+      };
+  })
+}
+
+
+
+
 
 
 
@@ -563,10 +685,19 @@ d3.json("grouped_data.json").then(function (data) {
           countrySalesData,
           selectedYear
         );
-        document.getElementById(
-          "revenue-display"
-        ).textContent = `Total Revenue (${selectedYear}) for ${countryName}: $${totalRevenue}`;
-        showModal(countryName, countrySalesData, selectedYear);
+        if (isComparisonMode) {
+          compareCountries.push(countryName, countrySalesData, selectedYear);
+          if (compareCountries.length >= 6) { // Check if two countries have been selected
+              showCompareModal(...compareCountries);
+              compareCountries = []; // Reset array for next comparison
+              toggleComparisonMode(); // Turn off comparison mode
+          }
+      } else {
+          showModal(countryName, countrySalesData, selectedYear);
+      }
+  
+      document.getElementById("revenue-display").textContent = `Total Revenue (${selectedYear}) for ${countryName}: $${totalRevenue}`;
+      console.log('Clicked:', countryName); 
       });
       drawLineChartForEurope(Object.values(salesData), 2010);
   });
@@ -575,20 +706,13 @@ d3.json("grouped_data.json").then(function (data) {
 
 const labels = ['Total Revenue', 'Total Cost', 'Total Profit'];
 
-const slider = d3.select("#slider");
-const sliderValue = d3.select("#slider-value").select("span");
-const slider2 = d3.select("#slider2");
-const slider2Value = document.querySelector('#slider2-value span');
-
 slider.on("input", function () {
   const value = +this.value;
   sliderValue.text(value);
   updateColorScale(value);
 
   const selectedCountry = d3.select("#revenue-display").text().split(" ")[5];
-  if (selectedCountry && salesData[selectedCountry]) {
-    drawBarChart(selectedCountry, salesData[selectedCountry], value);
-  }
+  
 });
 
 slider2.on("input", function() {
@@ -669,6 +793,12 @@ function updateColorScale(year) {
   });
 }
 
+const sliderAnimation = d3.select(".animation-button");
+sliderAnimation.on("click", animateSlider);
+
+
+
+compareButton.on("click", handleCompareButtonClick)
 
 
 updateColorScale(initialValue); // Initialize color scale

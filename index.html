@@ -17,14 +17,18 @@
         <div class="legend-slider">
           <div class="tooltip" style="opacity: 0"></div>
           <div class="slider-container">
-            <input
-              type="range"
-              min="2010"
-              max="2017"
-              value="2010"
-              class="slider"
-              id="slider"
-            />
+            <span>
+              <button type="button" class="animation-button">&#11208;</button>
+
+              <input
+                type="range"
+                min="2010"
+                max="2017"
+                value="2010"
+                class="slider"
+                id="slider"
+              />
+            </span>
             <p id="slider-value">Value: <span></span></p>
 
             <input
@@ -53,7 +57,9 @@
           </div>
         </div>
       </div>
-      <div id="europe-charts"></div>
+      <div id="europe-charts">
+        <button class="compare-button">Compare</button>
+      </div>
     </div>
 
     <div id="modal" class="modal">
