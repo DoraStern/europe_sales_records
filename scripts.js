@@ -19,22 +19,35 @@ let countComparison=0;
 let compareCountries =[]
 
 
+const tooltip = d3.select(".tooltip");
+
+
+const tooltip2 = d3.select(".tooltip2");
+let salesData;
+
+
 function toggleComparisonMode() {
   isComparisonMode = !isComparisonMode;
 }
 
 function handleCompareButtonClick() {
-  console.log("comparison mode:", isComparisonMode); 
-  toggleComparisonMode();
-  console.log("comparison mode:", isComparisonMode);  // Toggle the comparison mode
-  if (isComparisonMode) {
-    // If comparison mode is activated, update UI accordingly
-    compareButton.textContent = "Cancel Compare";
+  const compareMode = d3.select("#compareMode").property("checked");
+  if (compareMode) {
+    const selectedCountries = getSelectedCountries(); // Assume this gets the selected countries
+    if (selectedCountries.length === 2) {
+      selectedCountries.forEach(country => {
+        drawGraph(country); // Ensure this appends to the modal content
+      });
+    } else {
+      alert("Please select exactly two countries for comparison.");
+    }
   } else {
-    // If comparison mode is deactivated, update UI accordingly
-    compareButton.textContent = "Compare";
+    // When compare mode is turned off, reset to the single selected country
+    const selectedCountry = getSelectedCountry(); // Assume this gets the currently selected country
+    showModal(selectedCountry);
   }
 }
+
 
 
 
@@ -65,6 +78,7 @@ function showCompareModal(countryName, countryData, selectedYear, country2Name, 
   const chartsContainer = document.getElementById('charts');
   chartsContainer.innerHTML = '';
 
+  
   const row1 = document.createElement('div');
       row1.classList.add('row');
 
@@ -117,9 +131,7 @@ const svg = mapContainer
   .style("width", "100%")
   .style("height", "100%");
 
-const tooltip = d3.select(".tooltip");
-const tooltip2 = d3.select(".tooltip");
-let salesData;
+
 
 function groupByYearForCountry(countryData, selectedYear) {
   let totalRevenue = 0;
@@ -213,9 +225,7 @@ function drawBarChart(countryName, countryData, selectedYear) {
 
     const color = d3.scaleOrdinal()
     .range([
-      "#2E8B57", "#8B4513", "#4682B4", "#DAA520", "#6A5ACD", "#FF6347", "#8A2BE2", "#A52A2A", 
-      "#7FFF00", "#D2691E", "#5F9EA0", "#FF4500", "#9ACD32", "#20B2AA", "#BA55D3", "#CD5C5C", 
-      "#FF1493", "#00CED1", "#9400D3", "#FFD700"
+      '#e6194B', '#3cb44b', '#ffe119', '#4363d8', '#f58231', '#911eb4', '#42d4f4', '#f032e6', '#bfef45', '#fabed4', '#469990', '#dcbeff', '#9A6324', '#fffac8', '#800000', '#aaffc3', '#808000', '#ffd8b1', '#000075', '#a9a9a9', '#ffffff', '#000000'
     ]);
   // Draw the stacked bars
   svg.selectAll(".serie")
@@ -471,9 +481,6 @@ function drawLineChartForEurope(allCountryData, selectedYear) {
 }
 
 
-
-
-
 function drawLineChart(countryName, countryData, selectedYear) {
   const allRevenues = [];
   const allCosts = [];
@@ -530,6 +537,18 @@ function drawLineChart(countryName, countryData, selectedYear) {
     .y(d => yScale(d))
     .curve(d3.curveMonotoneX);
 
+    const yGrid = d3.axisLeft(yScale).tickSize(-chartWidth+100).tickFormat(""); // Remove tick labels
+    
+    // Add gridlines before drawing axes
+    
+    
+    svg.append("g")
+    .style("stroke", "lightgray")  // Set stroke color
+    .style("opacity", 0.5)
+    .call(yGrid);         // Set opacity
+ 
+    
+
   // Draw revenue line
   svg.append("path")
     .datum(allRevenues)
@@ -565,10 +584,20 @@ function drawLineChart(countryName, countryData, selectedYear) {
   // Add legend
   const legend = svg
     .append("g")
-    .attr("class", "line-legend")
-    .attr("transform", `translate(${chartWidth - legend_margin.left}, 0)`); // Match the legend position with bar chart
+    .attr("class", "legend")
+    .attr("transform", `translate(${chartWidth - 220}, 20)`); 
 
   const legendItems = ["Total Revenue", "Total Cost", "Total Profit"];
+
+  const legendWidth = 150; // Adjust as needed
+  const legendHeight = legendItems.length * 20 + 10;
+
+  legend.append("rect")
+  .attr("width", legendWidth)
+  .attr("height", legendHeight)
+  .attr("fill", "white") // Set background color
+  .attr("rx", 4) // Add rounded corners (optional)
+  .attr("ry", 4); 
   
   // Add rectangles and text for each legend item
   legendItems.forEach((item, i) => {
@@ -610,7 +639,7 @@ function drawLineChart(countryName, countryData, selectedYear) {
 }
 
 function animateSlider(){
-  const duration = 2000; 
+  const duration = 3000; 
   const startValue=2010;
   const endValue=2017;
 
@@ -633,7 +662,6 @@ function animateSlider(){
 
 
 
-// Load data and draw map
 d3.json("grouped_data.json").then(function (data) {
   salesData = data;
 
@@ -762,6 +790,9 @@ function updateColorScale(year) {
 
   const highestValue = Math.max(...values);
   const lowestValue = Math.min(...values);
+  const numSegments = 5;
+
+  
 
   const colorScale = d3
     .scaleLinear()
@@ -798,7 +829,7 @@ sliderAnimation.on("click", animateSlider);
 
 
 
-compareButton.on("click", handleCompareButtonClick)
+compareButton.on('click', handleCompareButtonClick)
 
 
 updateColorScale(initialValue); // Initialize color scale

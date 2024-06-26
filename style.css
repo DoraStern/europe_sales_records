@@ -1,12 +1,21 @@
 .all-content{
     display: flex;
     flex-direction: row;
+    padding:1em;
 }
 #map-container, #europe-charts {
     display: flex;
     width: 50vw;
     flex-direction: column;
+    
   }
+
+  #europe-charts{
+
+    align-items: center;
+  }
+
+
   
   #map {
     flex: 1;
@@ -27,6 +36,8 @@
     border-radius: 5px;
     pointer-events: none;
   }
+
+  
   
   .slider-container {
     margin-top: 20px;
