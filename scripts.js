@@ -14,6 +14,16 @@ const slider2Value = document.querySelector('#slider2-value span');
 
 const compareButton= d3.select(".compare-button")
 
+
+const revealButton = d3.select(".options-button");
+
+let buttonText = "Select countries"; // Initial button text
+let newDiv; // Variable to store the created div (for reference)
+let countries = []; // Initialize as an array
+ let selectedCountries = new Set(countries); 
+
+
+
 let isComparisonMode = false;
 let countComparison=0;
 let compareCountries =[]
@@ -52,12 +62,22 @@ function handleCompareButtonClick() {
 
 
 closeModalBtn.on("click", () => {
-  modal.style("display", "none");
+  modal.classed("modal-hidden", true);
+  setTimeout(() => {
+    modal.style("display", "none");
+    modal.classed("modal-hidden", false); // Reset for next time
+  }, 500); // Match the transition duration
 });
 
+
 backButton.on("click", () => {
-  modal.style("display", "none");
+  modal.classed("modal-hidden", true);
+  setTimeout(() => {
+    modal.style("display", "none");
+    modal.classed("modal-hidden", false); // Reset for next time
+  }, 500); // Match the transition duration
 });
+
 
 function showModal(countryName, countryData, selectedYear) {
   
@@ -69,10 +89,12 @@ function showModal(countryName, countryData, selectedYear) {
   
   drawBarChart(countryName, countryData, selectedYear);
   drawLineChart(countryName, countryData, selectedYear);
+  drawStackedBarChart(countryName, countryData);
   
 }
 
 function showCompareModal(countryName, countryData, selectedYear, country2Name, country2Data){
+  
   modal.style("display", "block");
   
   const chartsContainer = document.getElementById('charts');
@@ -150,6 +172,8 @@ function groupByYearForCountry(countryData, selectedYear) {
   return {totalRevenue, totalCost,totalProfit};
 }
 
+
+
 function groupByProductTypeForCountry(countryData, selectedYear) {
   const productTypeMap = {};
   countryData.forEach((item) => {
@@ -176,7 +200,7 @@ function drawBarChart(countryName, countryData, selectedYear) {
 
   const chartWidth = 600;
   const chartHeight = 400; 
-  const margin = { top: 20, right: 90, bottom: 60, left: 60 }; 
+  const margin = { top: 20, right: 90, bottom: 0, left: 60 }; 
   const legend_margin= { top: 20, right: 20, bottom: 60, left: 100 }; 
 
   // Extract all unique product categories from the data
@@ -189,7 +213,7 @@ function drawBarChart(countryName, countryData, selectedYear) {
       ...Object.fromEntries(categories.map(([category, values]) => [category, d3.sum(values, d => d["Units Sold"])]))
     }));
 
-  // Sort nested data by year
+  // Sort nestedData by year
   nestedData = nestedData.sort((a, b) => a.year - b.year);
 
   // Get all unique years and sort them
@@ -201,6 +225,17 @@ function drawBarChart(countryName, countryData, selectedYear) {
     .value((d, key) => d[key] || 0);
 
   const series = stack(nestedData);
+
+  const barchartTooltip = d3.select("body").append("div")
+    //.attr("class", "tooltip")
+    .style("z-index", "100")
+    .style("position", "absolute")
+    .style("padding", "6px")
+    .style("background", "lightgrey")
+    .style("border", "1px solid grey")
+    .style("border-radius", "3px")
+    .style("pointer-events", "none")
+    .style("opacity", 0);
 
   // Append SVG to the modal content
   const svg = modalContent
@@ -223,10 +258,11 @@ function drawBarChart(countryName, countryData, selectedYear) {
     .nice()
     .range([chartHeight - margin.top - margin.bottom, 0]);
 
-    const color = d3.scaleOrdinal()
+  const color = d3.scaleOrdinal()
     .range([
       '#e6194B', '#3cb44b', '#ffe119', '#4363d8', '#f58231', '#911eb4', '#42d4f4', '#f032e6', '#bfef45', '#fabed4', '#469990', '#dcbeff', '#9A6324', '#fffac8', '#800000', '#aaffc3', '#808000', '#ffd8b1', '#000075', '#a9a9a9', '#ffffff', '#000000'
     ]);
+
   // Draw the stacked bars
   svg.selectAll(".serie")
     .data(series)
@@ -239,7 +275,37 @@ function drawBarChart(countryName, countryData, selectedYear) {
     .attr("x", d => x(d.data.year))
     .attr("y", d => y(d[1]))
     .attr("height", d => y(d[0]) - y(d[1]))
-    .attr("width", x.bandwidth());
+    .attr("width", x.bandwidth())
+    .on("mouseover", function(event, d) {
+
+      const category = d3.select(this.parentNode).datum().key;
+      const heightValue = d[1] - d[0];
+      d3.select(this)
+        .style("stroke", "black")
+        .style("stroke-width", 2)
+        .style("opacity", 0.7);
+    
+        barchartTooltip.transition()
+        .duration(200)
+        .style("opacity", .9);
+        barchartTooltip.html(`<strong>Category:</strong> ${category}<br><strong>Units:</strong> ${heightValue}`)
+        .style("left", (event.pageX + 10) + "px")
+        .style("top", (event.pageY - 28) + "px");
+    })
+    .on("mousemove", function(event) {
+      barchartTooltip.style("left", (event.pageX + 10) + "px")
+        .style("top", (event.pageY - 28) + "px");
+    })
+    .on("mouseout", function(event, d) {
+      d3.select(this)
+        .style("stroke", "none")
+        .style("opacity", 1);
+    
+        barchartTooltip.transition()
+        .duration(500)
+        .style("opacity", 0);
+    });
+    
 
   // Add X axis
   svg.append("g")
@@ -262,13 +328,13 @@ function drawBarChart(countryName, countryData, selectedYear) {
     .attr("text-anchor", "end")
     .text("Units Sold");
 
-    svg.append("text")
-      .attr("x", (chartWidth - margin.left - margin.right) / 2)
-      .attr("y", -margin.top / 2)
-      .attr("text-anchor", "middle")
-      .style("font-size", "16px")
-      .style("font-weight", "bold")
-      .text("Sales data for different types of products");
+  svg.append("text")
+    .attr("x", (chartWidth - margin.left - margin.right) / 2)
+    .attr("y", -margin.top / 2)
+    .attr("text-anchor", "middle")
+    .style("font-size", "16px")
+    .style("font-weight", "bold")
+    .text("Sales data for different types of products");
 
   // Add legend
   const legend = svg.append("g")
@@ -292,11 +358,12 @@ function drawBarChart(countryName, countryData, selectedYear) {
   });
 }
 
+
 function drawLineChartForEurope(allCountryData, selectedYear) {
   const europeLineChart = d3.select("#europe-charts");
 
-  // Remove any existing charts inside the modal content
   europeLineChart.selectAll("svg").remove();
+  europeLineChart.selectAll(".chart").remove();
 
   const chartWidth = 600;
   const chartHeight = 400;
@@ -343,8 +410,6 @@ function drawLineChartForEurope(allCountryData, selectedYear) {
       .style("width", `${chartWidth}px`)
       .style("height", `${chartHeight}px`);
 
-      
-
   // Append SVG to the line chart container
   const svg = lineChartContainer
       .append("svg")
@@ -355,36 +420,32 @@ function drawLineChartForEurope(allCountryData, selectedYear) {
       .append("g")
       .attr("transform", `translate(${margin.left},${margin.top})`);
 
-
-      const tooltip2 = d3.select("#europe-charts").select( "#line-chart")
-  .append("div")
-  .attr("class", "tooltip2")
-  .style("position", "absolute")
-  .style("background", "white")
-  .style("padding", "5px")
-  .style("border", "1px solid black")
-  .style("border-radius", "5px")
-  .style("pointer-events", "none")
-  .style("opacity", 0); 
+  const tooltip2 = d3.select("#europe-charts").select("#line-chart")
+      .append("div")
+      .attr("class", "tooltip2")
+      .style("position", "absolute")
+      .style("background", "white")
+      .style("padding", "5px")
+      .style("border", "1px solid black")
+      .style("border-radius", "5px")
+      .style("pointer-events", "none")
+      .style("opacity", 0); 
 
   svg.on("mousemove", function(event) {
     const [mouseX, mouseY] = d3.pointer(event); // Get mouse position relative to the container
     const reversedY = chartHeight - (mouseY - margin.top) - 105; // Calculate reversed Y position
-  
+
     // Show tooltip
     tooltip2.style("opacity", 1)
       .html(`Y position: ${reversedY}`)
       .style("left", `${mouseX}px`) // Position tooltip relative to mouse cursor
       .style("top", `${mouseY}px`);
   });
-  
-  // Add mouseout event listener to hide the tooltip when mouse leaves the SVG container
+
   svg.on("mouseout", function(event) {
     // Hide tooltip
     tooltip2.style("opacity", 0);
   });
-      
-      
 
   const xScale = d3.scaleBand()
       .domain(years)
@@ -397,33 +458,67 @@ function drawLineChartForEurope(allCountryData, selectedYear) {
       .range([chartHeight - margin.top - margin.bottom, 0]);
 
   const line = d3.line()
-      .x((d, i) => xScale(years[i]))
+      .x((d, i) => xScale(years[i]) + xScale.bandwidth() / 2)
       .y(d => yScale(d))
       .curve(d3.curveMonotoneX);
 
-  // Draw revenue line
-  svg.append("path")
-      .datum(allRevenues)
+  const yGrid = d3.axisLeft(yScale).tickSize(-chartWidth + 100).tickFormat(""); 
+
+  svg.append("g")
+      .style("stroke", "lightgray")  // Set stroke color
+      .style("opacity", 0.5)
+      .call(yGrid);  
+
+  // Initial empty datasets
+  let currentRevenues = [];
+  let currentCosts = [];
+  let currentProfits = [];
+
+  // Draw initial empty lines
+  const revenueLine = svg.append("path")
+      .datum(currentRevenues)
       .attr("fill", "none")
       .attr("stroke", "blue")
       .attr("stroke-width", 2)
       .attr("d", line);
 
-  // Draw cost line
-  svg.append("path")
-      .datum(allCosts)
+  const costLine = svg.append("path")
+      .datum(currentCosts)
       .attr("fill", "none")
       .attr("stroke", "green")
       .attr("stroke-width", 2)
       .attr("d", line);
 
-  // Draw profit line
-  svg.append("path")
-      .datum(allProfits)
+  const profitLine = svg.append("path")
+      .datum(currentProfits)
       .attr("fill", "none")
       .attr("stroke", "red")
       .attr("stroke-width", 2)
       .attr("d", line);
+
+  // Animate the lines by updating the data year by year
+  years.forEach((year, i) => {
+    setTimeout(() => {
+      currentRevenues.push(allRevenues[i]);
+      currentCosts.push(allCosts[i]);
+      currentProfits.push(allProfits[i]);
+
+      revenueLine.datum(currentRevenues)
+        .transition()
+        .duration(1000)
+        .attr("d", line);
+
+      costLine.datum(currentCosts)
+        .transition()
+        .duration(1000)
+        .attr("d", line);
+
+      profitLine.datum(currentProfits)
+        .transition()
+        .duration(1000)
+        .attr("d", line);
+    }, i * 500);
+  });
 
   // Add X axis
   svg.append("g")
@@ -447,7 +542,7 @@ function drawLineChartForEurope(allCountryData, selectedYear) {
       .attr("text-anchor", "end")
       .text("Values");
 
-      svg.append("text")
+  svg.append("text")
       .attr("x", (chartWidth - margin.left - margin.right) / 2)
       .attr("y", -margin.top / 2)
       .attr("text-anchor", "middle")
@@ -458,27 +553,155 @@ function drawLineChartForEurope(allCountryData, selectedYear) {
   // Add legend
   const legend = svg.append("g")
       .attr("class", "legend")
-      .attr("transform", `translate(${chartWidth - 200}, 20)`);
+      .attr("transform", `translate(${chartWidth - margin.right - 150}, 20)`); // Adjust the translate value
 
   const legendItems = ["Total Revenue", "Total Cost", "Total Profit"];
 
   legendItems.forEach((item, i) => {
-      const legendItem = legend.append("g")
-          .attr("transform", `translate(0, ${i * 20})`);
+    const legendItem = legend.append("g")
+        .attr("transform", `translate(0, ${i * 20})`);
 
-      legendItem.append("rect")
-          .attr("width", 10)
-          .attr("height", 10)
-          .attr("fill", ["blue", "green", "red"][i]); // Match the colors with the lines
+    legendItem.append("rect")
+        .attr("width", 10)
+        .attr("height", 10)
+        .attr("fill", ["blue", "green", "red"][i]); // Match the colors with the lines
 
-      legendItem.append("text")
-          .attr("x", 15)
-          .attr("y", 9)
-          .attr("dy", "0.35em")
-          .text(item);
-  
+    legendItem.append("text")
+        .attr("x", 20)
+        .attr("y", 10)
+        .attr("text-anchor", "start")
+        .text(item);
   });
 }
+
+
+function drawStackedBarChart(countryName, countryData) {
+  const years = [];
+  const onlineOrders = [];
+  const offlineOrders = [];
+  
+  const modalContent = d3.select(".modal-content").select("#stackedBar-chart");
+
+  modalContent.selectAll(".chart").remove();
+
+  // Initialize years and order counts
+  for (let i = 2010; i <= 2017; i++) {
+    years.push(i.toString());
+    onlineOrders.push(0);
+    offlineOrders.push(0);
+  }
+
+  // Populate online and offline order counts by year
+  countryData.forEach(order => {
+    const orderYear = new Date(order["Order Date"]).getFullYear();
+    if (years.includes(orderYear.toString())) {
+      const index = years.indexOf(orderYear.toString());
+      if (order["Sales Channel"] === "Online") {
+        onlineOrders[index] += 1;
+      } else if (order["Sales Channel"] === "Offline") {
+        offlineOrders[index] += 1;
+      }
+    }
+  });
+
+  const data = years.map((year, i) => ({
+    year,
+    Online: onlineOrders[i],
+    Offline: offlineOrders[i]
+  }));
+
+  const margin = { top: 50, right: 40, bottom: 60, left: 60 };
+  const chartWidth = 600 - margin.left - margin.right;
+  const chartHeight = 400 - margin.top - margin.bottom;
+
+  const svg = modalContent
+    .append("svg")
+    .attr("class", "chart")
+    .attr("preserveAspectRatio", "xMidYMid meet")
+    //.attr("viewBox", `0 0 ${chartWidth + margin.right} ${chartHeight}`)
+    .style("width", "100%")
+    .style("height", "60vh")
+    .append("g")
+    .attr("transform", `translate(${margin.left},${margin.top})`);
+
+  const xScale = d3.scaleBand()
+    .domain(years)
+    .range([0, chartWidth])
+    .padding(0.1);
+
+  const yScale = d3.scaleLinear()
+    .domain([0, 8])
+    .nice()
+    .range([chartHeight, 0]);
+
+  const color = d3.scaleOrdinal()
+    .domain(["Online", "Offline"])
+    .range(["#1f77b4", "#ff7f0e"]);
+
+  const stack = d3.stack()
+    .keys(["Online", "Offline"]);
+
+  const series = stack(data);
+
+  svg.append("g")
+    .selectAll("g")
+    .data(series)
+    .enter().append("g")
+    .attr("fill", d => color(d.key))
+    .selectAll("rect")
+    .data(d => d)
+    .enter().append("rect")
+    .attr("x", d => xScale(d.data.year))
+    .attr("y", d => yScale(d[1]))
+    .attr("height", d => yScale(d[0]) - yScale(d[1]))
+    .attr("width", xScale.bandwidth());
+
+  svg.append("g")
+    .attr("class", "x-axis")
+    .attr("transform", `translate(0,${chartHeight})`)
+    .call(d3.axisBottom(xScale));
+
+  svg.append("g")
+    .attr("class", "y-axis")
+    .call(d3.axisLeft(yScale))
+    .append("text")
+    .attr("fill", "#000")
+    .attr("transform", "rotate(-90)")
+    .attr("y", -50)
+    .attr("dy", "0em")
+    .attr("text-anchor", "end")
+    .text("Number of channels");
+
+  svg.append("text")
+    .attr("x", chartWidth / 2)
+    .attr("y", -margin.top / 2)
+    .attr("text-anchor", "middle")
+    .style("font-size", "16px")
+    .style("font-weight", "bold")
+    .text("Number of Online and Offline Orders by Year");
+
+  const legend = svg.selectAll(".legend")
+    .data(["Online", "Offline"])
+    .enter().append("g")
+    .attr("class", "legend")
+    .attr("transform", (d, i) => `translate(0,${i * 20})`);
+
+  legend.append("rect")
+    .attr("x", chartWidth - 18)
+    .attr("width", 18)
+    .attr("height", 18)
+    .style("fill", color);
+
+  legend.append("text")
+    .attr("x", chartWidth - 24)
+    .attr("y", 9)
+    .attr("dy", ".35em")
+    .style("text-anchor", "end")
+    .text(d => d);
+}
+
+
+
 
 
 function drawLineChart(countryName, countryData, selectedYear) {
@@ -507,10 +730,9 @@ function drawLineChart(countryName, countryData, selectedYear) {
 
   const chartWidth = 600; // Match bar chart width
   const chartHeight = 400; // Match bar chart height
-  const margin = { top: 20, right: 40, bottom: 60, left: 60 }; 
+  const margin = { top: 20, right: 40, bottom: 60, left: 60 };
   const legend_margin = { top: 20, right: 40, bottom: 60, left: 100 };
 
-  // Append SVG to the line chart container
   const svg = modalContent
     .append("svg")
     .attr("id", "line-chart")
@@ -518,7 +740,7 @@ function drawLineChart(countryName, countryData, selectedYear) {
     .attr("preserveAspectRatio", "xMidYMid meet")
     .attr("viewBox", `0 0 ${chartWidth + margin.right} ${chartHeight}`)
     .style("width", "100%")
-    .style("height", "100%")
+    .style("height", "60vh")
     .append("g")
     .attr("transform", `translate(${margin.left},${margin.top})`);
 
@@ -537,78 +759,98 @@ function drawLineChart(countryName, countryData, selectedYear) {
     .y(d => yScale(d))
     .curve(d3.curveMonotoneX);
 
-    const yGrid = d3.axisLeft(yScale).tickSize(-chartWidth+100).tickFormat(""); // Remove tick labels
-    
-    // Add gridlines before drawing axes
-    
-    
-    svg.append("g")
-    .style("stroke", "lightgray")  // Set stroke color
-    .style("opacity", 0.5)
-    .call(yGrid);         // Set opacity
- 
-    
+  const yGrid = d3.axisLeft(yScale).tickSize(-chartWidth + 100).tickFormat("");
 
-  // Draw revenue line
-  svg.append("path")
-    .datum(allRevenues)
+  // Add gridlines before drawing axes
+  svg.append("g")
+    .style("stroke", "lightgray")
+    .style("opacity", 0.5)
+    .call(yGrid);
+
+  // Initial empty datasets
+  let currentRevenues = [];
+  let currentCosts = [];
+  let currentProfits = [];
+
+  // Draw initial empty lines
+  const revenueLine = svg.append("path")
+    .datum(currentRevenues)
     .attr("fill", "none")
     .attr("stroke", "blue")
     .attr("stroke-width", 2)
     .attr("d", line);
 
-  // Draw cost line
-  svg.append("path")
-    .datum(allCosts)
+  const costLine = svg.append("path")
+    .datum(currentCosts)
     .attr("fill", "none")
     .attr("stroke", "green")
     .attr("stroke-width", 2)
     .attr("d", line);
 
-  // Draw profit line
-  svg.append("path")
-    .datum(allProfits)
+  const profitLine = svg.append("path")
+    .datum(currentProfits)
     .attr("fill", "none")
     .attr("stroke", "red")
     .attr("stroke-width", 2)
     .attr("d", line);
 
-    svg.append("text")
+  // Animate the lines by updating the data year by year
+  years.forEach((year, i) => {
+    setTimeout(() => {
+      currentRevenues.push(allRevenues[i]);
+      currentCosts.push(allCosts[i]);
+      currentProfits.push(allProfits[i]);
+
+      revenueLine.datum(currentRevenues)
+        .transition()
+        .duration(100)
+        .attr("d", line);
+
+      costLine.datum(currentCosts)
+        .transition()
+        .duration(100)
+        .attr("d", line);
+
+      profitLine.datum(currentProfits)
+        .transition()
+        .duration(100)
+        .attr("d", line);
+    }, i * 1000);
+  });
+
+  svg.append("text")
     .attr("x", (chartWidth - margin.left - margin.right) / 2)
     .attr("y", -margin.top / 2)
     .attr("text-anchor", "middle")
     .style("font-size", "16px")
     .style("font-weight", "bold")
-    .text("Revenue, Cost, and Profit over Years in " + countryName);
+    .text("Revenue, Cost, and Profit over Years");
 
-  // Add legend
   const legend = svg
     .append("g")
     .attr("class", "legend")
-    .attr("transform", `translate(${chartWidth - 220}, 20)`); 
+    .attr("transform", `translate(${chartWidth - 220}, 20)`);
 
   const legendItems = ["Total Revenue", "Total Cost", "Total Profit"];
-
-  const legendWidth = 150; // Adjust as needed
+  const legendWidth = 150;
   const legendHeight = legendItems.length * 20 + 10;
 
   legend.append("rect")
-  .attr("width", legendWidth)
-  .attr("height", legendHeight)
-  .attr("fill", "white") // Set background color
-  .attr("rx", 4) // Add rounded corners (optional)
-  .attr("ry", 4); 
-  
-  // Add rectangles and text for each legend item
+    .attr("width", legendWidth)
+    .attr("height", legendHeight)
+    .attr("fill", "white")
+    .attr("rx", 4)
+    .attr("ry", 4);
+
   legendItems.forEach((item, i) => {
     const legendItem = legend.append("g")
       .attr("transform", `translate(0, ${i * 20})`);
-  
+
     legendItem.append("rect")
       .attr("width", 10)
       .attr("height", 10)
-      .attr("fill", ["blue", "green", "red"][i]); // Match the colors with the lines
-  
+      .attr("fill", ["blue", "green", "red"][i]);
+
     legendItem.append("text")
       .attr("x", 15)
       .attr("y", 9)
@@ -616,7 +858,6 @@ function drawLineChart(countryName, countryData, selectedYear) {
       .text(item);
   });
 
-  // Add X axis
   svg.append("g")
     .attr("class", "x-axis")
     .attr("transform", `translate(0,${chartHeight - margin.top - margin.bottom})`)
@@ -625,10 +866,9 @@ function drawLineChart(countryName, countryData, selectedYear) {
     .attr("transform", "rotate(-45)")
     .style("text-anchor", "end");
 
-  // Add Y axis
   svg.append("g")
     .attr("class", "y-axis")
-    .call(d3.axisLeft(yScale).tickFormat(d3.format(".2s"))) // Format tick values using d3.format
+    .call(d3.axisLeft(yScale).tickFormat(d3.format(".2s")))
     .append("text")
     .attr("fill", "#000")
     .attr("transform", "rotate(-90)")
@@ -637,6 +877,7 @@ function drawLineChart(countryName, countryData, selectedYear) {
     .attr("text-anchor", "end")
     .text("Values");
 }
+
 
 function animateSlider(){
   const duration = 3000; 
@@ -658,12 +899,29 @@ function animateSlider(){
 
 
 
+function filterSalesDataBySelectedCountries(salesData, selectedCountries) {
+  const filteredSalesData = {};
+
+  selectedCountries.forEach(country => {
+      if (salesData[country]) {
+          filteredSalesData[country] = salesData[country];
+      }
+  });
+
+  return filteredSalesData;
+}
 
 
 
+
+
+
+let filter;
 
 d3.json("grouped_data.json").then(function (data) {
   salesData = data;
+  filter= filterSalesDataBySelectedCountries(salesData, selectedCountries);
+
 
   d3.json("europe_geo_filtered.json").then(function (data) {
     const projection = d3.geoMercator().fitSize([width, height], data);
@@ -690,21 +948,27 @@ d3.json("grouped_data.json").then(function (data) {
       .style("cursor", "pointer")
       .on("mouseover", function (event, d) {
         const countryName = d.properties.NAME;
+        d3.select(this)
+            .attr("original-fill", d3.select(this).attr("fill")) // Store original color
+            .attr("fill", "orange"); // Change fill to highlight the country
         tooltip
-          .style("opacity", 1)
-          .style('cursor', 'pointer')
-          .html(countryName)
-          .style("left", `${event.clientX + 10}px`)
-          .style("top", `${event.clientY - 20}px`);
+            .style("opacity", 1)
+            .style('cursor', 'pointer')
+            .html(countryName)
+            .style("left", `${event.clientX + 10}px`)
+            .style("top", `${event.clientY - 20}px`);
       })
       .on("mousemove", function (event) {
         tooltip
           .style("left", `${event.clientX + 10}px`)
           .style("top", `${event.clientY - 20}px`);
       })
-      .on("mouseout", function () {
+      .on("mouseout", function (event, d) {
+        d3.select(this)
+            .attr("fill", d3.select(this).attr("original-fill")); // Revert to original color
         tooltip.style("opacity", 0);
       })
+      
       .on("click", function (event, d) {
         const countryName = d.properties.NAME;
         const selectedYear = parseInt(document.getElementById("slider").value);
@@ -724,12 +988,17 @@ d3.json("grouped_data.json").then(function (data) {
           showModal(countryName, countrySalesData, selectedYear);
       }
   
-      document.getElementById("revenue-display").textContent = `Total Revenue (${selectedYear}) for ${countryName}: $${totalRevenue}`;
+      //document.getElementById("revenue-display").textContent = `Total Revenue (${selectedYear}) for ${countryName}: $${totalRevenue}`;
       console.log('Clicked:', countryName); 
       });
-      drawLineChartForEurope(Object.values(salesData), 2010);
+      //drawLineChartForEurope(Object.values(salesData), 2010);
   });
 });
+
+
+
+console.log("Filtered Sales Data:", filter);
+
 
 
 const labels = ['Total Revenue', 'Total Cost', 'Total Profit'];
@@ -791,12 +1060,11 @@ function updateColorScale(year) {
   const highestValue = Math.max(...values);
   const lowestValue = Math.min(...values);
   const numSegments = 5;
-
   
 
   const colorScale = d3
     .scaleLinear()
-    .range(["lightblue", "darkblue"])
+    .range(["lightblue", "#001489"])
     .domain([lowestValue, highestValue]);
 
   // Update legend text
@@ -834,3 +1102,139 @@ compareButton.on('click', handleCompareButtonClick)
 
 updateColorScale(initialValue); // Initialize color scale
 
+/////////////////////////////////////////////////////////
+
+const filteredSalesData = filterSalesDataBySelectedCountries(salesData, selectedCountries);
+
+function drawMapAndSalesData() {
+  d3.json("europe_geo_filtered.json").then(function (geoData) {
+      const width = 960;
+      const height = 800;
+      const projection = d3.geoMercator().fitSize([width, height], geoData);
+      const path = d3.geoPath().projection(projection);
+
+      // Filter sales data based on selected countries
+      const filteredSalesData = filterSalesDataBySelectedCountries(salesData, selectedCountries);
+
+      
+            drawLineChartForEurope(Object.values(filteredSalesData), 2010);
+  });
+}
+
+
+
+//////////////////////////////////////////////
+
+d3.json("grouped_data.json").then(function (data) {
+  // Assuming the data is an object where keys are country names
+  countries = Object.keys(data); // Extract the country names as an array
+  salesData=data
+  console.log("Extracted country names:", countries);
+
+  drawMapAndSalesData();
+});
+
+//////////////////////////////////////////////
+
+function createNewDiv() {
+  // Select container (assuming it exists elsewhere)
+  const container = d3.select("#selection-row");
+
+  // Check if a div already exists
+  if (!newDiv) {
+      newDiv = container.append("div");
+
+      // Add buttons for checking/unchecking all
+      newDiv.append("button")
+          .text("Check All")
+          .style("padding", "5px")
+          .style("margin-right", "10px")
+          .on("click", checkAllCheckboxes)
+          ;
+
+      newDiv.append("button")
+          .text("Uncheck All")
+          .style("padding", "5px")
+          .on("click", uncheckAllCheckboxes);
+
+      // Create an unordered list to hold countries
+      const countryList = newDiv.append("ul").attr("class", "country-list");
+
+      // Loop through countries and add them as list items with checkboxes
+      countries.forEach(country => {
+          const listItem = countryList.append("li");
+          const label = listItem.append("label").text(country);
+          label.append("input")
+              .attr("type", "checkbox")
+              .attr("value", country)
+              .property("checked", true) // Default state is checked
+              .on("change", handleCheckboxChange)
+              .style("margin-left", "5px");
+      });
+
+      // Customize the new div (optional)
+      newDiv.style("background-color", "lightblue");
+      newDiv.style("padding", "10px");
+  } else {
+      // Toggle visibility of the existing div
+      const isHidden = newDiv.style("display") === "none";
+      newDiv.style("display", isHidden ? "block" : "none");
+  }
+
+  // Toggle button text
+  buttonText = buttonText === "Select countries" ? "Hide selection" : "Select countries";
+  revealButton.text(buttonText);
+}
+
+function handleCheckboxChange() {
+  const checkbox = d3.select(this);
+  const country = checkbox.property("value");
+  
+  if (checkbox.property("checked")) {
+      selectedCountries.add(country);
+  } else {
+      selectedCountries.delete(country);
+  }
+
+  updateSelectedList();
+  console.log("Selected countries:", Array.from(selectedCountries));
+
+  drawMapAndSalesData();
+}
+
+function updateSelectedList() {
+  const selectedList = d3.select("#selected-list");
+  selectedList.html(""); // Clear the current list
+
+  selectedCountries.forEach(country => {
+      selectedList.append("li").text(country);
+  });
+}
+
+function checkAllCheckboxes() {
+  d3.selectAll(".country-list input[type='checkbox']")
+      .property("checked", true)
+      .each(function() {
+          selectedCountries.add(this.value);
+      });
+
+  updateSelectedList();
+  drawMapAndSalesData();
+}
+
+function uncheckAllCheckboxes() {
+  d3.selectAll(".country-list input[type='checkbox']")
+      .property("checked", false)
+      .each(function() {
+          selectedCountries.delete(this.value);
+      });
+
+  updateSelectedList();
+  drawMapAndSalesData();
+}
+
+revealButton.on('click', createNewDiv);
+
+// Ensure the selected list and graph are updated on page load
+updateSelectedList();
+drawMapAndSalesData(); // Call this to draw the graph initially with all countries selected
